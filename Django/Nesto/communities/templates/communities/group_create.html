@@ -1,0 +1,35 @@
+{% extends "pages/base.html" %}
+{% block title %}Create a group | Nesto{% endblock %}
+{% block fab %}{% endblock %}
+
+{% block content %}
+<main class="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+    <nav aria-label="Breadcrumb" class="mb-5 text-sm text-slate-500">
+        <a href="{% url 'communities:index' %}" class="font-semibold text-nest-700 hover:text-nest-900">Small groups</a>
+        <span class="mx-1.5">/</span><span>Create</span>
+    </nav>
+    <section class="panel overflow-hidden">
+        <header class="bg-nest-900 px-5 py-6 text-white sm:px-8">
+            <p class="text-sm font-semibold text-nest-200">{{ city.name }}</p>
+            <h1 class="mt-1 font-display text-2xl font-bold sm:text-3xl">Bring your people together.</h1>
+            <p class="mt-2 max-w-lg text-sm leading-6 text-nest-100">You’ll start as the group admin. Add members or review join requests, and appoint other admins whenever you need.</p>
+        </header>
+        <form method="post" class="space-y-5 p-5 sm:p-8">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form %}
+            <div>
+                <label for="{{ field.id_for_label }}" class="label">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<p class="mt-1 text-xs leading-5 text-slate-500">{{ field.help_text }}</p>{% endif %}
+                {% if field.errors %}<p role="alert" class="mt-1 text-sm text-red-700">{{ field.errors|join:", " }}</p>{% endif %}
+            </div>
+            {% endfor %}
+            <div class="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-end">
+                <a href="{% url 'communities:index' %}" class="btn-quiet">Cancel</a>
+                <button type="submit" class="btn-primary">Create group</button>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

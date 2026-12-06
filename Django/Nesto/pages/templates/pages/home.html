@@ -175,6 +175,18 @@
     </section>
 
     <section id="community-view" role="tabpanel" aria-labelledby="community-tab" hidden class="mt-8">
+        <div class="mb-6 flex flex-col gap-4 rounded-2xl border border-nest-200 bg-nest-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div class="flex items-start gap-3">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-nest-700 shadow-sm">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg>
+                </span>
+                <div>
+                    <h2 class="font-display text-lg font-bold">Find your small community</h2>
+                    <p class="mt-1 max-w-2xl text-sm leading-6 text-slate-600">Join a local club or create a private group with its own member chat. The city-wide conversation below stays open to everyone.</p>
+                </div>
+            </div>
+            <a href="{% url 'communities:index' %}" class="inline-flex shrink-0 items-center justify-center rounded-xl bg-nest-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-nest-800">Explore small groups</a>
+        </div>
         <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
             <div class="min-w-0 space-y-4">
                 {% for post in posts %}

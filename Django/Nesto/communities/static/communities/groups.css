@@ -1,0 +1,34 @@
+.group-chat-messages {
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
+}
+
+.group-chat-message > div {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+    .group-chat-description {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .group-chat-messages {
+        min-height: 34dvh;
+        max-height: 58dvh;
+    }
+}
+
+@media (min-width: 640px) {
+    .group-chat-messages {
+        max-height: calc(100dvh - 25rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .group-chat-messages {
+        scroll-behavior: auto;
+    }
+}

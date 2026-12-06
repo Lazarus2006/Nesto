@@ -1,0 +1,216 @@
+{% extends "pages/base.html" %}
+{% load static %}
+{% block title %}{{ group.name }} | Nesto{% endblock %}
+{% block fab %}{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{% static 'communities/groups.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8">
+    <nav aria-label="Breadcrumb" class="mb-4 px-1 text-sm text-slate-500">
+        <a href="{% url 'communities:index' %}" class="font-semibold text-nest-700 hover:text-nest-900">Small groups</a>
+        <span class="mx-1.5">/</span><span>{{ group.city.name }}</span>
+    </nav>
+
+    <div class="grid min-h-[calc(100dvh-10rem)] gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <section class="group-chat panel flex min-h-[72dvh] min-w-0 flex-col overflow-hidden lg:min-h-[calc(100dvh-12rem)]" aria-labelledby="group-title">
+            <header class="flex items-center gap-3 border-b border-line bg-white px-4 py-3 sm:px-6 sm:py-4">
+                <a href="{% url 'communities:index' %}" aria-label="Back to groups" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-slate-600 transition hover:bg-frost lg:hidden">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+                </a>
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-nest-100 font-display text-xl font-bold text-nest-800">{{ group.name|first|upper }}</span>
+                <div class="min-w-0 flex-1">
+                    <h1 id="group-title" class="truncate font-display text-lg font-bold sm:text-xl">{{ group.name }}</h1>
+                    <p class="truncate text-xs text-slate-500">{{ memberships|length }} member{{ memberships|length|pluralize }} · {{ group.city.name }}{% if membership.is_admin %} · Admin{% endif %}</p>
+                </div>
+                <span id="chat-connection-status" role="status" class="shrink-0 items-center gap-1.5 text-xs text-slate-500 hidden sm:flex">
+                    <span data-connection-indicator class="h-2 w-2 rounded-full bg-amber-500"></span><span data-connection-label>Connecting</span>
+                </span>
+            </header>
+
+            <div class="group-chat-description border-b border-line bg-frost/70 px-4 py-3 text-sm leading-6 text-slate-600 sm:px-6">{{ group.description }}</div>
+
+            <div id="group-chat-messages"
+                 class="group-chat-messages flex-1 space-y-3 overflow-y-auto bg-[#f7faf9] px-3 py-4 sm:px-6 sm:py-5"
+                 data-poll-url="{{ message_poll_url }}"
+                 data-current-user="{{ request.user.username }}"
+                 aria-label="Group chat messages"
+                 aria-live="polite">
+                {% for message in messages %}
+                <article class="group-chat-message flex {% if message.author_id == request.user.id %}justify-end{% else %}justify-start{% endif %}" data-message-id="{{ message.pk }}">
+                    <div class="max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[76%] sm:px-4 {% if message.author_id == request.user.id %}rounded-br-md bg-nest-700 text-white{% else %}rounded-bl-md border border-line bg-white text-ink{% endif %}">
+                        {% if message.author_id != request.user.id %}<p class="mb-1 text-xs font-bold {% if message.author %}text-nest-700{% else %}text-slate-500{% endif %}">{{ message.author.username|default:"Former member" }}</p>{% endif %}
+                        <p class="whitespace-pre-wrap break-words text-sm leading-6">{{ message.content }}</p>
+                        <time class="mt-1 block text-right text-[10px] {% if message.author_id == request.user.id %}text-nest-100{% else %}text-slate-400{% endif %}" datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:"H:i" }}</time>
+                    </div>
+                </article>
+                {% empty %}
+                <div id="group-chat-empty" class="grid min-h-48 place-content-center px-6 text-center">
+                    <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-nest-700 shadow-sm">
+                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>
+                    </span>
+                    <h2 class="mt-3 font-display text-lg font-bold">Start the conversation</h2>
+                    <p class="mt-1 text-sm text-slate-500">Say hello to your group.</p>
+                </div>
+                {% endfor %}
+            </div>
+            <p id="group-chat-error" role="alert" class="hidden px-4 pb-2 text-sm text-red-700 sm:px-6"></p>
+
+            <form id="group-chat-form" method="post" action="{{ message_send_url }}" class="flex items-end gap-2 border-t border-line bg-white p-3 sm:gap-3 sm:px-5 sm:py-4">
+                {% csrf_token %}
+                <label for="group-message-input" class="sr-only">Write a message</label>
+                <textarea id="group-message-input" name="content" rows="1" maxlength="{{ message_max_length }}" required placeholder="Message the group…" class="field max-h-32 min-h-11 resize-y py-3" aria-describedby="group-chat-hint"></textarea>
+                <button id="group-chat-send" type="submit" aria-label="Send message" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-nest-700 text-white transition hover:bg-nest-800 disabled:cursor-wait disabled:opacity-60">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                </button>
+            </form>
+            <p id="group-chat-hint" class="bg-white px-4 pb-3 text-[11px] text-slate-400 sm:px-5">Only group members can read this chat.</p>
+        </section>
+
+        <aside class="space-y-4">
+            <section class="panel p-4 sm:p-5" aria-labelledby="group-about-heading">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 id="group-about-heading" class="font-display text-lg font-bold">About this group</h2>
+                    <span class="rounded-full bg-nest-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-nest-800">Private</span>
+                </div>
+                <p class="mt-2 text-sm leading-6 text-slate-600">{{ group.description }}</p>
+                <div class="mt-4 flex items-center justify-between border-t border-line pt-3 text-sm">
+                    <span class="text-slate-500">Members</span><strong>{{ memberships|length }}</strong>
+                </div>
+                <div class="mt-3 flex items-center justify-between text-sm">
+                    <span class="text-slate-500">Created</span><time datetime="{{ group.created_at|date:'c' }}">{{ group.created_at|date:"d M Y" }}</time>
+                </div>
+                {% if membership.user_id != group.created_by_id %}
+                <form method="post" action="{% url 'communities:leave' group.slug %}" class="mt-4 border-t border-line pt-4">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-quiet w-full text-sm">Leave group</button>
+                </form>
+                {% endif %}
+            </section>
+
+            {% if membership.is_admin %}
+            <section class="panel p-4 sm:p-5" aria-labelledby="group-admin-heading">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-nest-700">Group controls</p>
+                        <h2 id="group-admin-heading" class="mt-0.5 font-display text-lg font-bold">Admin tools</h2>
+                    </div>
+                    {% if pending_requests %}<span class="flex h-7 min-w-7 items-center justify-center rounded-full bg-sun-100 px-2 text-xs font-bold text-sun-800">{{ pending_requests|length }}</span>{% endif %}
+                </div>
+
+                <form method="post" action="{% url 'communities:add_member' group.slug %}" class="mt-4">
+                    {% csrf_token %}
+                    <label for="invite-username" class="label">Add a member</label>
+                    <div class="flex gap-2">
+                        <input id="invite-username" name="username" autocomplete="off" required maxlength="150" placeholder="Exact username" class="field min-w-0 text-sm">
+                        <button type="submit" class="btn-primary shrink-0 px-3" aria-label="Add member">Add</button>
+                    </div>
+                    <p class="mt-1.5 text-xs leading-5 text-slate-500">They need an account set to {{ group.city.name }}.</p>
+                </form>
+
+                {% if pending_requests %}
+                <div class="mt-5 border-t border-line pt-4">
+                    <h3 class="text-sm font-bold">Join requests</h3>
+                    <ul class="mt-2 space-y-3">
+                        {% for join_request in pending_requests %}
+                        <li class="rounded-xl bg-frost p-3">
+                            <p class="break-words text-sm font-semibold">{{ join_request.user.username }}</p>
+                            <p class="mt-0.5 text-xs text-slate-500">{{ join_request.created_at|timesince }} ago</p>
+                            <div class="mt-2 flex gap-2">
+                                <form method="post" action="{% url 'communities:decide_request' group.slug join_request.pk %}" class="flex-1">
+                                    {% csrf_token %}<input type="hidden" name="action" value="approve">
+                                    <button type="submit" class="btn-primary w-full px-2 py-2 text-xs">Approve</button>
+                                </form>
+                                <form method="post" action="{% url 'communities:decide_request' group.slug join_request.pk %}" class="flex-1">
+                                    {% csrf_token %}<input type="hidden" name="action" value="decline">
+                                    <button type="submit" class="btn-quiet w-full px-2 py-2 text-xs">Decline</button>
+                                </form>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <div class="mt-5 border-t border-line pt-4">
+                    <h3 class="text-sm font-bold">Manage members</h3>
+                    <ul class="mt-2 max-h-72 space-y-2 overflow-y-auto">
+                        {% for member in memberships %}
+                        <li class="flex min-w-0 items-center gap-2 rounded-xl px-2 py-2 {% if member.user_id == request.user.id %}bg-nest-50{% endif %}">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-nest-800">{{ member.user.username|first|upper }}</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-sm font-semibold">{{ member.user.username }}{% if member.user_id == group.created_by_id %}<span class="ml-1 text-[10px] font-bold uppercase text-nest-700">Creator</span>{% endif %}</p>
+                                <p class="text-[11px] text-slate-500">{{ member.get_role_display }}</p>
+                            </div>
+                            {% if member.user_id != group.created_by_id %}
+                            <div class="flex shrink-0 gap-1">
+                                {% if member.role == "member" %}
+                                <form method="post" action="{% url 'communities:update_role' group.slug member.user_id %}">
+                                    {% csrf_token %}<input type="hidden" name="role" value="admin">
+                                    <button type="submit" class="rounded-lg px-2 py-1 text-[11px] font-bold text-nest-700 hover:bg-white">Make admin</button>
+                                </form>
+                                {% else %}
+                                <form method="post" action="{% url 'communities:update_role' group.slug member.user_id %}">
+                                    {% csrf_token %}<input type="hidden" name="role" value="member">
+                                    <button type="submit" class="rounded-lg px-2 py-1 text-[11px] font-bold text-slate-500 hover:bg-white">Demote</button>
+                                </form>
+                                {% endif %}
+                                <form method="post" action="{% url 'communities:remove_member' group.slug member.user_id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" aria-label="Remove {{ member.user.username }}" class="rounded-lg px-2 py-1 text-[11px] font-bold text-red-600 hover:bg-white">Remove</button>
+                                </form>
+                            </div>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% if request.user.id == group.created_by_id %}
+                <div class="mt-5 border-t border-line pt-4">
+                    <h3 class="text-sm font-bold">Transfer ownership</h3>
+                    <p class="mt-1 text-xs leading-5 text-slate-500">Choose another member to make them the group creator. You’ll remain an admin.</p>
+                    {% if memberships|length > 1 %}
+                    <form method="post" action="{% url 'communities:transfer_ownership' group.slug %}" class="mt-2 flex gap-2">
+                        {% csrf_token %}
+                        <label for="new-owner" class="sr-only">New group creator</label>
+                        <select id="new-owner" name="user_id" class="field min-w-0 text-sm" required>
+                            {% for member in memberships %}
+                            {% if member.user_id != request.user.id %}
+                            <option value="{{ member.user_id }}">{{ member.user.username }}</option>
+                            {% endif %}
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn-quiet shrink-0 px-3 text-xs">Transfer</button>
+                    </form>
+                    {% else %}
+                    <p class="mt-2 text-xs text-slate-500">Add another member before transferring ownership.</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </section>
+            {% else %}
+            <section class="panel p-4 sm:p-5">
+                <h2 class="font-display text-lg font-bold">Group admins</h2>
+                <ul class="mt-3 space-y-2">
+                    {% for member in memberships %}
+                    {% if member.is_admin %}
+                    <li class="flex items-center gap-2 text-sm">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-nest-100 text-xs font-bold text-nest-800">{{ member.user.username|first|upper }}</span>
+                        <span class="min-w-0 flex-1 truncate font-semibold">{{ member.user.username }}</span>
+                        <span class="text-xs text-slate-500">Admin</span>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+                </ul>
+            </section>
+            {% endif %}
+        </aside>
+    </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'communities/groups.js' %}" defer></script>
+{% endblock %}
